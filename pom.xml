@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+
+    <groupId>com.zhewan</groupId>
+    <artifactId>board-feed</artifactId>
+    <version>0.1.0</version>
+
+    <name>送板</name>
+    <packaging>bundle</packaging>
+
+    <properties>
+        <!--********************************************************************-->
+        <!--   Note: Update this section with relevant metadata                 -->
+        <!--       that comes along with your ELITECO Plugin                    -->
+        <!--********************************************************************-->
+
+        <!--***************** BEGINNING OF ELITECO PLUGIN METADATA ***************-->
+        <plugin.symbolicname>${project.groupId}.${project.artifactId}</plugin.symbolicname>
+        <plugin.bundleActivator>com.zhewan.boardfeed.Activator</plugin.bundleActivator>
+        <plugin.licenseType></plugin.licenseType>
+        <plugin.licenseIcon></plugin.licenseIcon>
+        <plugin.iconURL></plugin.iconURL>
+        <plugin.description>Sheet feed task node</plugin.description>
+        <plugin.vendor>ZHEWAN</plugin.vendor>
+        <plugin.contactAddress></plugin.contactAddress>
+        <plugin.copyright>Copyright (C) ${copyright.year} ZHEWAN. All Rights Reserved.</plugin.copyright>
+        <!--******************* END OF ELITECO PLUGIN METADATA *******************-->
+
+        <api.version>1.2.16.0</api.version>
+        <plugin.developer>ZHEWAN</plugin.developer>
+
+        <!--Current year for the copyright-->
+        <!--suppress UnresolvedMavenProperty -->
+        <copyright.year>${current.year}</copyright.year>
+        <maven.build.timestamp.format>yyyy-MM-dd'T'HH:mm:ss'Z'</maven.build.timestamp.format>
+
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.osgi</groupId>
+            <artifactId>org.osgi.core</artifactId>
+            <version>6.0.0</version>
+        </dependency>
+        <dependency>
+            <groupId>cn.elibot</groupId>
+            <artifactId>elibot-plugin-api</artifactId>
+            <version>${api.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>cn.elibot</groupId>
+            <artifactId>elibot-lang</artifactId>
+            <version>${api.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>4.12</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.1.0</version>
+                <configuration>
+                    <archive>
+                        <manifestFile>${project.build.outputDirectory}/META-INF/MANIFEST.MF</manifestFile>
+                        <manifestEntries>
+                            <Build-Time>${maven.build.timestamp}</Build-Time>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.felix</groupId>
+                <artifactId>maven-bundle-plugin</artifactId>
+                <version>4.2.0</version>
+                <extensions>true</extensions>
+                <inherited>true</inherited>
+                <executions>
+                    <execution>
+                        <id>bundle-manifest</id>
+                        <phase>process-classes</phase>
+                        <goals>
+                            <goal>manifest</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <instructions>
+                        <!--********** DO NOT MODIFY THE ENTRIES OF THIS SECTION **********-->
+                        <Bundle-Category>elibot.plug-in</Bundle-Category>
+                        <Bundle-Activator>${plugin.bundleActivator}</Bundle-Activator>
+                        <Bundle-Vendor>${plugin.vendor}</Bundle-Vendor>
+                        <Bundle-ContactAddress>${plugin.contactAddress}</Bundle-ContactAddress>
+                        <Bundle-Copyright>${plugin.copyright}</Bundle-Copyright>
+                        <Bundle-LicenseType>${plugin.licenseType}</Bundle-LicenseType>
+                        <Bundle-Description>${plugin.description}</Bundle-Description>
+                        <Bundle-IconURL>${plugin.iconURL}</Bundle-IconURL>
+                        <Bundle-ApiVersion>${api.version}</Bundle-ApiVersion>
+                        <Bundle-Developer>${plugin.developer}</Bundle-Developer>
+                        <!--***************************************************************-->
+                        <Import-Package>
+                            cn.elibot.robot.*,
+                            *
+                        </Import-Package>
+                    </instructions>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>elico-copy</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <taskdef resource="net/sf/antcontrib/antlib.xml"
+                                         classpathref="maven.dependency.classpath"/>
+                                <if>
+                                    <available
+                                            file="target/${project.build.finalName}.jar"/>
+                                    <then>
+                                        <copy file="target/${project.build.finalName}.jar"
+                                              tofile="target/${project.build.finalName}.elico"/>
+                                    </then>
+                                </if>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.8.0</version>
+                <configuration>
+                    <source>1.8</source>
+                    <target>1.8</target>
+                    <encoding>UTF-8</encoding>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>1.9.1</version>
+                <executions>
+                    <execution>
+                        <id>timestamp-property</id>
+                        <goals>
+                            <goal>timestamp-property</goal>
+                        </goals>
+                        <phase>validate</phase>
+                        <configuration>
+                            <name>current.year</name>
+                            <pattern>yyyy</pattern>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>add-source</id>
+                        <phase>process-sources</phase>
+                        <goals>
+                            <goal>add-source</goal>
+                        </goals>
+                        <configuration>
+                            <sources>
+                                <source>${project.build.directory}/generated-sources/java</source>
+                            </sources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-antrun-plugin</artifactId>
+                    <version>1.8</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>ant-contrib</groupId>
+                            <artifactId>ant-contrib</artifactId>
+                            <version>1.0b3</version>
+                            <exclusions>
+                                <exclusion>
+                                    <groupId>ant</groupId>
+                                    <artifactId>ant</artifactId>
+                                </exclusion>
+                            </exclusions>
+                        </dependency>
+                        <dependency>
+                            <groupId>org.apache.ant</groupId>
+                            <artifactId>ant-jsch</artifactId>
+                            <version>1.8.4</version>
+                        </dependency>
+                        <dependency>
+                            <groupId>com.jcraft</groupId>
+                            <artifactId>jsch</artifactId>
+                            <version>0.1.53</version>
+                        </dependency>
+                    </dependencies>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+
+</project>
