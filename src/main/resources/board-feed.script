@@ -1,0 +1,60 @@
+def zw_board_feed(wait_pose, direction, cfg):
+    current = get_actual_tcp_pose()
+    error_pose = pose_trans(pose_inv(wait_pose), current)
+    if norm(error_pose[0:3]) > cfg[19] or norm(error_pose[3:6]) > cfg[20]:
+        textmsg("Board feed: TCP is outside the taught wait pose tolerance")
+        halt()
+        return
+
+    left_channel = int(cfg[0])
+    right_channel = int(cfg[5])
+    set_standard_analog_input_domain(left_channel, 1)
+    set_standard_analog_input_domain(right_channel, 1)
+    sleep(0.1)
+    fed_mm = 0.0
+    turned_deg = 0.0
+    ready_samples = 0
+    for cycle in range(int(cfg[15])):
+        left_v = get_standard_analog_in(left_channel)
+        right_v = get_standard_analog_in(right_channel)
+        if not (min(cfg[1], cfg[2]) <= left_v <= max(cfg[1], cfg[2]) and min(cfg[6], cfg[7]) <= right_v <= max(cfg[6], cfg[7])):
+            textmsg("Board feed: ruler voltage outside calibration")
+            halt()
+            return
+        left_mm = cfg[3] + (left_v - cfg[1]) * (cfg[4] - cfg[3]) / (cfg[2] - cfg[1])
+        right_mm = cfg[8] + (right_v - cfg[6]) * (cfg[9] - cfg[8]) / (cfg[7] - cfg[6])
+        if min(left_mm, right_mm) >= cfg[10]:
+            ready_samples += 1
+            if ready_samples >= 3:
+                textmsg("Board feed: both rulers ready")
+                return
+            sleep(0.02)
+            continue
+        ready_samples = 0
+
+        yaw_deg = max(-cfg[12], min(cfg[12], (left_mm - right_mm) * cfg[16]))
+        advance_mm = 0.0
+        if max(left_mm, right_mm) < cfg[10]:
+            advance_mm = min(cfg[11], max(cfg[10] - max(left_mm, right_mm), cfg[21]))
+        if fed_mm + advance_mm > cfg[13] or turned_deg + abs(yaw_deg) > cfg[14]:
+            textmsg("Board feed: travel or cumulative yaw limit")
+            halt()
+            return
+
+        current = get_actual_tcp_pose()
+        yaw_rad = yaw_deg * 0.017453292519943295
+        rotated = pose_trans([0, 0, 0, 0, 0, yaw_rad], [0, 0, 0, current[3], current[4], current[5]])
+        advance_m = advance_mm / 1000.0
+        target = [current[0] + direction[0] * advance_m,
+                  current[1] + direction[1] * advance_m,
+                  current[2] + direction[2] * advance_m,
+                  rotated[3], rotated[4], rotated[5]]
+        if advance_mm > 0.0 or yaw_deg != 0.0:
+            movel(target, a=cfg[18], v=cfg[17], r=0)
+        fed_mm += advance_mm
+        turned_deg += abs(yaw_deg)
+        sleep(0.02)
+
+    textmsg("Board feed: sampling cycle limit")
+    halt()
+end
